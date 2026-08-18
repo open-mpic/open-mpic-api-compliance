@@ -19,6 +19,7 @@ from open_multi_perspective_issuance_corroboration_ap_iv_2_spec_client.models im
     WebsiteChangeValidationParameters,
     DNSChangeValidationParameters,
     DNSChangeValidationParametersDnsRecordType,
+    DNSPersistentValidationParameters,
     BaseDNSChangeValidationParameters,
     IpAddressValidationParameters,
     IpAddressValidationParametersDnsRecordType,
@@ -733,6 +734,33 @@ class TestDeployedMpicApi:
             response: Response[DCVResponse] = await post_mpic.asyncio_detailed(client=client, body=request)
             assert response.status_code == 200
             #pp(response.content)
+            assert response.parsed.is_valid == is_valid
+
+    # fmt: off
+    @pytest.mark.parametrize('domain_or_ip_target, expected_account_uri, is_valid, purpose_of_test', [
+        ('dns-persist-mixed-case.integration-testing.open-mpic.org', "https://example-ca.example.com/acct/AbC123", True, 'byte-identical mixed-case URI'),
+        ('dns-persist-mixed-case.integration-testing.open-mpic.org', "https://example-ca.example.com/acct/abc123", False, 'a case-folded path must not match a distinct account (draft-ietf-acme-dns-persist-01 section 4.1, Simple String Comparison)'),
+        ('dns-persist-scheme-case.integration-testing.open-mpic.org', "https://example-ca.example.com/acct/123", False, 'an uppercase scheme in the record must not match under Simple String Comparison'),
+        ('dns-persist-host-case.integration-testing.open-mpic.org', "https://example-ca.example.com/acct/123", False, 'an uppercase host in the record must not match under Simple String Comparison'),
+    ])
+    # fmt: on
+    @pytest.mark.asyncio
+    async def test_api_should_return_200_for_dns_persistent_accounturi_case_comparison(
+        self, domain_or_ip_target, expected_account_uri, is_valid, purpose_of_test
+    ):
+        print(f"Running test for {domain_or_ip_target} ({purpose_of_test})")
+        async with Client(base_url=API_URL, headers=HEADERS) as client:
+            request = DCVParams(
+                domain_or_ip_target=domain_or_ip_target,
+                check_type=CheckType.DCV,
+                dcv_check_parameters=DNSPersistentValidationParameters(
+                    validation_method=ValidationMethod.DNS_PERSISTENT,
+                    issuer_domain_names=["example-ca.example.com"],
+                    expected_account_uri=expected_account_uri,
+                ),
+            )
+            response: Response[DCVResponse] = await post_mpic.asyncio_detailed(client=client, body=request)
+            assert response.status_code == 200
             assert response.parsed.is_valid == is_valid
 
 
