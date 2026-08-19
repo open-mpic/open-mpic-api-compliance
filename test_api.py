@@ -742,6 +742,7 @@ class TestDeployedMpicApi:
         ('dns-persist-mixed-case.integration-testing.open-mpic.org', "https://example-ca.example.com/acct/abc123", False, 'a case-folded path must not match a distinct account (draft-ietf-acme-dns-persist-01 section 4.1, Simple String Comparison)'),
         ('dns-persist-scheme-case.integration-testing.open-mpic.org', "https://example-ca.example.com/acct/123", False, 'an uppercase scheme in the record must not match under Simple String Comparison'),
         ('dns-persist-host-case.integration-testing.open-mpic.org', "https://example-ca.example.com/acct/123", False, 'an uppercase host in the record must not match under Simple String Comparison'),
+        ('dns-persist-percent-encoding.integration-testing.open-mpic.org', "https://example-ca.example.com/acct/123", False, 'percent-encoded octets are not decoded under Simple String Comparison'),
     ])
     # fmt: on
     @pytest.mark.asyncio
